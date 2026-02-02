@@ -3,12 +3,42 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 import hashlib
 import random
-from typing import Literal
+import sys
+import json
+from typing import Literal, Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+
+# region agent log
+def _debug_log(message: str, data: dict, hypothesis_id: str, run_id: str = "pre-fix") -> None:
+    payload = {
+        "sessionId": "debug-session",
+        "runId": run_id,
+        "hypothesisId": hypothesis_id,
+        "location": "backend/app/main.py",
+        "message": message,
+        "data": data,
+        "timestamp": int(datetime.utcnow().timestamp() * 1000),
+    }
+    try:
+        with open("/Users/subhasis/code-app/Fintect-pro/.cursor/debug.log", "a", encoding="utf-8") as log_file:
+            log_file.write(json.dumps(payload) + "\n")
+    except Exception:
+        pass
+# endregion agent log
+
+_debug_log(
+    "module_import",
+    {"python_version": sys.version, "annotations_future": True},
+    hypothesis_id="H1",
+)
+
 app = FastAPI(title="Fintect Backend", version="0.1.0")
+# region agent log
+_debug_log("fastapi_initialized", {"app_title": app.title, "app_version": app.version}, hypothesis_id="H2")
+# endregion agent log
 
 app.add_middleware(
     CORSMiddleware,
@@ -423,7 +453,10 @@ def get_stocks() -> list[dict]:
 
 
 @app.get("/api/stock-advice")
-def get_stock_advice(symbols: str | None = None) -> dict:
+def get_stock_advice(symbols: Optional[str] = None) -> dict:
+    # region agent log
+    _debug_log("get_stock_advice_entry", {"symbols": symbols}, hypothesis_id="H3")
+    # endregion agent log
     stocks = _stocks_seed_data()
     symbol_filter = {s.strip() for s in symbols.split(",")} if symbols else None
     advice = {}
@@ -431,6 +464,9 @@ def get_stock_advice(symbols: str | None = None) -> dict:
         if symbol_filter and stock["symbol"] not in symbol_filter:
             continue
         advice[stock["symbol"]] = _calculate_advice(stock)
+    # region agent log
+    _debug_log("get_stock_advice_exit", {"count": len(advice)}, hypothesis_id="H3")
+    # endregion agent log
     return {"advice": advice}
 
 
@@ -569,6 +605,9 @@ def get_accounts() -> list[dict]:
 
 @app.get("/api/candlesticks")
 def get_candlesticks(symbol: str, granularity: str = "1M") -> list[dict]:
+    # region agent log
+    _debug_log("get_candlesticks_entry", {"symbol": symbol, "granularity": granularity}, hypothesis_id="H4")
+    # endregion agent log
     data_points_map = {
         "1D": 78,
         "5D": 5,
@@ -615,6 +654,9 @@ def get_candlesticks(symbol: str, granularity: str = "1M") -> list[dict]:
 
         base_price = close_price
 
+    # region agent log
+    _debug_log("get_candlesticks_exit", {"count": len(data)}, hypothesis_id="H4")
+    # endregion agent log
     return data
 
 
